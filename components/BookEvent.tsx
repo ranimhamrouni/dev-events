@@ -1,14 +1,25 @@
 'use client';
 
 import React, {useState} from "react";
+import {createBooking} from "@/lib/actions/booking.actions";
+import posthog from "posthog-js";
 
-const BookEvent = () => {
+const BookEvent = ({eventId, slug} : {eventId: string, slug: string}) => {
     const [email, setEmail] = useState('');
     const [submitted, setSubmitted] = useState(false);
 
-    const handleSubmit = (e : React.SyntheticEvent) => {
+    const handleSubmit = async (e : React.SyntheticEvent) => {
         e.preventDefault();
-        setTimeout(()=>setSubmitted(true),1000);
+
+        const result = await createBooking({eventId, slug, email});
+
+        if(result.success) {
+            setSubmitted(true);
+            posthog.capture('event booked', {eventId, slug, email});
+        } else {
+            console.error('Error creating booking event', result.error);
+            posthog.captureException(result.error);
+        }
     }
     return (
         <div id="book-event">
