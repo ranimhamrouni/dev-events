@@ -2,10 +2,11 @@ import {notFound} from "next/navigation";
 import Image from "next/image";
 import BookEvent from "@/components/BookEvent";
 import {IEvent} from "@/database";
-import {getSimilarEventsBySlug} from "@/lib/actions/event.actions";
+import {getEventBySlug, getSimilarEventsBySlug} from "@/lib/actions/event.actions";
 import EventCard from "@/components/EventCard";
 import {cacheLife} from "next/cache";
 import {Suspense} from "react";
+import {request} from "node:http";
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
 
@@ -39,16 +40,14 @@ const EventDetailsPage = async ({ params } : { params : Promise<{ slug : string}
     'use cache'
     cacheLife('hours');
     const { slug } = await params;
-    const request = await fetch(`${BASE_URL}/api/events/${slug}`);
-    const {event} = await request.json();
 
-    if (!event) return notFound();
+    const event = await getEventBySlug(slug);
+
+    if(!event) return notFound();
 
     const bookings = 10;
 
     const similarEvents : IEvent[] = await getSimilarEventsBySlug(event.slug);
-
-    console.log({similarEvents});
 
     return (
         <section id="event">
